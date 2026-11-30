@@ -126,13 +126,13 @@ static class IgnoredEntityOperatorDetector
         return "returns no entity";
     }
 
-    static bool IsSelect(MethodInfo method) =>
+    internal static bool IsSelect(MethodInfo method) =>
         (method.DeclaringType == typeof(Queryable) ||
          method.DeclaringType == typeof(Enumerable)) &&
         method.Name == nameof(Queryable.Select);
 
     // a result selector, for example of Select or Join
-    static LambdaExpression? Selector(MethodCallExpression call) =>
+    internal static LambdaExpression? Selector(MethodCallExpression call) =>
         call.Arguments
             .Skip(1)
             .Select(_ => _.Unquote())
@@ -257,7 +257,7 @@ static class IgnoredEntityOperatorDetector
                IsEntity(element, model);
     }
 
-    static Type ElementOrSelf(Type type) =>
+    internal static Type ElementOrSelf(Type type) =>
         ElementType(type) ?? type;
 
     static Type? ElementType(Type type)
@@ -284,14 +284,18 @@ static class IgnoredEntityOperatorDetector
 
     // Finds an entity that is placed in the result, as opposed to an entity that is only used to reach a member
     // (_.Name), compared (_.Company == null), or queried (_.Employees.Count()).
-    class EntityFinder(IModel model) :
+    internal class EntityFinder(Func<Type, bool> isEntity) :
         ExpressionVisitor
     {
         bool found;
 
-        public static bool Find(Expression expression, IModel model)
+        public static bool Find(Expression expression, IModel model) =>
+            Find(expression, _ => IsEntity(_, model));
+
+        // isEntity narrows what is looked for, for example to an entity that brings a collection with it
+        public static bool Find(Expression expression, Func<Type, bool> isEntity)
         {
-            var finder = new EntityFinder(model);
+            var finder = new EntityFinder(isEntity);
             finder.Visit(expression);
             return finder.found;
         }
@@ -314,7 +318,7 @@ static class IgnoredEntityOperatorDetector
             // Its arguments and bindings can still hold entities, for example `new Company { Employees = _.Employees }`.
             var unconverted = Unconvert(node);
             if (unconverted is not (null or NewExpression or MemberInitExpression) &&
-                IsEntity(unconverted.Type, model))
+                isEntity(unconverted.Type))
             {
                 found = true;
                 return node;
