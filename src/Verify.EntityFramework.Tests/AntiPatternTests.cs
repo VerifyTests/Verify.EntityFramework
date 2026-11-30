@@ -799,6 +799,114 @@
             .ToQueryString();
     }
 
+    // an entity brings the collections it owns, and those configured with AutoInclude, without an Include
+    [Test]
+    public void SplitQueryKeptForCollectionOfReturnedEntity()
+    {
+        using var shops = BuildShopData();
+
+        // Staff is configured with AutoInclude
+        shops.Shops
+            .AsSplitQuery()
+            .ToQueryString();
+
+        shops.Shops
+            .AsSingleQuery()
+            .Where(_ => _.Id > 1)
+            .ToQueryString();
+
+        using var data = BuildDepotData();
+
+        // Phones is owned
+        data.Depots
+            .AsSplitQuery()
+            .ToQueryString();
+
+        // Office is owned, and owns Phones
+        data.Yards
+            .AsSplitQuery()
+            .ToQueryString();
+
+        // the entity is returned by a projection
+        data.Trucks
+            .AsSplitQuery()
+            .Select(_ => _.Depot)
+            .ToQueryString();
+
+        data.Trucks
+            .AsSplitQuery()
+            .Select(_ => new
+            {
+                _.Id,
+                _.Depot
+            })
+            .ToQueryString();
+    }
+
+    // Phone is owned by more than one type, so the model has an entity type for each owner
+    [Test]
+    public void SplitQueryKeptForCollectionOfTypeWithManyOwners()
+    {
+        using var data = BuildDepotData();
+
+        // not tracked, since EF does not track an owned entity without its owner
+        data.Depots
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Select(_ => new
+            {
+                _.Name,
+                Phones = _.Phones.ToList()
+            })
+            .ToQueryString();
+    }
+
+    [Test]
+    public async Task SplitQueryWithoutCollectionOfReturnedEntity()
+    {
+        await using var shops = BuildShopData();
+
+        // IgnoreAutoIncludes stops EF loading Staff
+        await AssertSplittingIgnored(
+            shops.Shops
+                .IgnoreAutoIncludes()
+                .AsSplitQuery());
+
+        await using var data = BuildDepotData();
+
+        // the entity that owns Phones is not returned
+        await AssertSplittingIgnored(
+            data.Depots
+                .AsSplitQuery()
+                .Select(_ => _.Name));
+
+        // a new instance only has what the projection gives it
+        await AssertSplittingIgnored(
+            data.Depots
+                .AsSplitQuery()
+                .Select(_ => new Depot
+                {
+                    Name = _.Name
+                }));
+
+        // Entries is mapped to JSON, so it is a column of its owner
+        await AssertSplittingIgnored(
+            data.Journals
+                .AsSplitQuery());
+
+        // Truck brings no collection, and Depot is only read
+        await AssertSplittingIgnored(
+            data.Trucks
+                .AsSplitQuery()
+                .Where(_ => _.Depot.Name != ""));
+    }
+
+    static async Task AssertSplittingIgnored(IQueryable query)
+    {
+        var exception = Assert.ThrowsExactly<Exception>(() => query.ToQueryString());
+        await Assert.That(exception.Message).StartsWith("AsSplitQuery() is ignored");
+    }
+
     // a model anti-pattern, logged when the model is built
     [Test]
     public async Task BoolWithDefault()
@@ -1971,6 +2079,78 @@
     class ShopView
     {
         public string Name { get; set; } = "";
+    }
+
+    static DepotContext BuildDepotData()
+    {
+        var builder = new DbContextOptionsBuilder<DepotContext>();
+        builder.UseSqlServer(connectionString);
+        builder.ThrowOnAntiPatterns();
+        builder.EnableServiceProviderCaching(false);
+        return new(builder.Options);
+    }
+
+    class DepotContext(DbContextOptions options) :
+        DbContext(options)
+    {
+        public DbSet<Depot> Depots => Set<Depot>();
+        public DbSet<Yard> Yards => Set<Yard>();
+        public DbSet<Truck> Trucks => Set<Truck>();
+        public DbSet<Journal> Journals => Set<Journal>();
+
+        protected override void OnModelCreating(ModelBuilder model)
+        {
+            model
+                .Entity<Depot>()
+                .OwnsMany(_ => _.Phones);
+            model
+                .Entity<Yard>()
+                .OwnsOne(_ => _.Office, _ => _.OwnsMany(_ => _.Phones));
+            model
+                .Entity<Journal>()
+                .OwnsMany(_ => _.Entries, _ => _.ToJson());
+        }
+    }
+
+    class Depot
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public List<Phone> Phones { get; set; } = [];
+    }
+
+    class Yard
+    {
+        public int Id { get; set; }
+        public Office? Office { get; set; }
+    }
+
+    class Office
+    {
+        public string Name { get; set; } = "";
+        public List<Phone> Phones { get; set; } = [];
+    }
+
+    class Phone
+    {
+        public string Number { get; set; } = "";
+    }
+
+    class Truck
+    {
+        public int Id { get; set; }
+        public Depot Depot { get; set; } = null!;
+    }
+
+    class Journal
+    {
+        public int Id { get; set; }
+        public List<JournalEntry> Entries { get; set; } = [];
+    }
+
+    class JournalEntry
+    {
+        public string Text { get; set; } = "";
     }
 
     static SampleDbContext BuildCollectionFilterData([CallerMemberName] string databaseName = "")
