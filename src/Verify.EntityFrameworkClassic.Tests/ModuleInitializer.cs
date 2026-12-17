@@ -9,6 +9,9 @@
     #endregion
 
     [ModuleInitializer]
-    public static void InitOther() =>
+    public static void InitOther()
+    {
+        VerifierSettings.AddExtraSettings(_ => _.OmitTrailingIndentSpace = true);
         VerifierSettings.InitializePlugins();
+    }
 }

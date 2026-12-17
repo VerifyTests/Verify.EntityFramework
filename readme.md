@@ -301,7 +301,7 @@ Recording is attached by `EnableRecording()`. Pass `recordCommands: false` to `I
 ```cs
 VerifyEntityFramework.Initialize(data, recordCommands: false);
 ```
-<sup><a href='/src/Verify.EntityFramework.RecordingDisabledTests/ModuleInitializer.cs#L8-L12' title='Snippet source file'>snippet source</a> | <a href='#snippet-DisableRecording' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Verify.EntityFramework.RecordingDisabledTests/ModuleInitializer.cs#L9-L13' title='Snippet source file'>snippet source</a> | <a href='#snippet-DisableRecording' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Only recording is disabled. The converters, and the queryable to SQL file converter, are still registered.
@@ -759,7 +759,7 @@ A rendered png may not be pixel identical across machines, so compare using [ssi
 ```cs
 VerifierSettings.UseSsimForPng();
 ```
-<sup><a href='/src/Verify.EntityFramework.Tests/ModuleInitializer.cs#L27-L31' title='Snippet source file'>snippet source</a> | <a href='#snippet-UseSsimForPng' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Verify.EntityFramework.Tests/ModuleInitializer.cs#L29-L33' title='Snippet source file'>snippet source</a> | <a href='#snippet-UseSsimForPng' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 The svg and png are rendered by [Naiad](https://github.com/Papyrine/Naiad). Its build check requires a sponsorship, or exemption, property to be set in the consuming project. The build error lists the options.
