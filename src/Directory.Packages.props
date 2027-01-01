@@ -4,8 +4,8 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="EfClassicLocalDb" Version="28.1.1" />
-    <PackageVersion Include="EfLocalDb" Version="28.1.1" />
+    <PackageVersion Include="EfClassicLocalDb" Version="29.0.0" />
+    <PackageVersion Include="EfLocalDb" Version="29.0.0" />
     <PackageVersion Include="EfToMermaid" Version="2.4.0" />
     <PackageVersion Include="EntityFramework" Version="6.5.2" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
